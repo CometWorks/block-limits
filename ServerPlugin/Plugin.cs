@@ -21,8 +21,8 @@ using VRage.Plugins;
 #if !LOCAL_BUILD
 using System.Reflection;
 
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.1.2.0")]
+[assembly: AssemblyFileVersion("1.1.2.0")]
 #endif
 
 namespace ServerPlugin;
@@ -83,6 +83,7 @@ public class Plugin : IPlugin, ICommonPlugin
             // TODO: Save state and close resources here, called when the game exists (not guaranteed!)
             // IMPORTANT: Do NOT call harmony.UnpatchAll() here! It may break other plugins.
             MyCubeGrids.BlockBuilt -= OnBlockBuilt;
+            Limits?.Dispose();
         }
         catch (Exception ex)
         {
@@ -119,8 +120,10 @@ public class Plugin : IPlugin, ICommonPlugin
     {
         PatchHelpers.PatchUpdates();
 
-        if (Tick % 600 == 0 && Config?.Enabled == true)
-            Limits?.Recalculate();
+        // Grids added and blocks changed get counted here as well, so a check
+        // after a world load or a big paste doesn't wait for all of it
+        if (Tick % 60 == 0 && Config?.Enabled == true)
+            Limits?.Update();
     }
 
     private void OnBlockBuilt(MyCubeGrid grid, MySlimBlock block)
@@ -128,20 +131,13 @@ public class Plugin : IPlugin, ICommonPlugin
         if (Config?.Enabled != true || grid == null || block == null)
             return;
 
-        // Counts of the world as it is now, so blocks removed since the last
-        // count no longer hold a place
-        Limits.RecalculateWithout(block);
-
         long identityId = block.BuiltBy != 0 ? block.BuiltBy : block.OwnerId;
-        if (!Limits.CanAddBlock(grid, block.BlockDefinition, identityId, 1, out string limitName))
-        {
-            Log.Info("Removing block over limit '{0}': {1} on {2}", limitName, block.BlockDefinition.BlockPairName, grid.DisplayName);
-            Notify(identityId, new Denial(limitName, 1, new[] { BlockLimitService.BlockName(block.BlockDefinition) }));
-            grid.RemoveBlock(block);
+        if (Limits.CanKeep(block, identityId, out string limitName))
             return;
-        }
 
-        Limits.Add(block);
+        Log.Info("Removing block over limit '{0}': {1} on {2}", limitName, block.BlockDefinition.BlockPairName, grid.DisplayName);
+        Notify(identityId, new Denial(limitName, 1, new[] { BlockLimitService.BlockName(block.BlockDefinition) }));
+        grid.RemoveBlock(block);
     }
 
     /// <summary>Sends the deny message to a player</summary>

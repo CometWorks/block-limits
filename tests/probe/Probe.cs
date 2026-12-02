@@ -28,7 +28,7 @@ public class Probe : IPlugin
     public void Init(object gameInstance) =>
         ServerCommands.Register(Assembly.GetExecutingAssembly(), typeof(ProbeCommands));
 
-    public void Update() { }
+    public void Update() => Bench.Update();
 
     public void Dispose() { }
 }
@@ -119,17 +119,14 @@ public sealed class ProbeCommands : CommandModule
     [Permission(MyPromoteLevel.Admin)]
     public string Grids(long identityId)
     {
-        int Count(string field)
-        {
-            var counts = (IDictionary)
+        int Count(MyCubeSize size) =>
+            (int)
                 Service
                     .GetType()
-                    .GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)
-                    .GetValue(Service);
-            return counts.Contains(identityId) ? (int)counts[identityId] : 0;
-        }
+                    .GetMethod("GridCount")
+                    .Invoke(Service, new object[] { identityId, size });
 
-        return $"Probe grids: small={Count("smallGridsByPlayer")} large={Count("largeGridsByPlayer")}";
+        return $"Probe grids: small={Count(MyCubeSize.Small)} large={Count(MyCubeSize.Large)}";
     }
 
     [Command(
@@ -169,6 +166,21 @@ public sealed class ProbeCommands : CommandModule
         return $"Probe tool: center={cell.X:F2},{cell.Y:F2},{cell.Z:F2} radius={tool.DetectorSphere.Radius / tool.CubeGrid.GridSize:F2} "
             + $"enabled={tool.Enabled} functional={tool.IsFunctional} working={tool.IsWorking} "
             + $"powered={tool.ResourceSink?.IsPoweredByType(MyResourceDistributorComponent.ElectricityId)}";
+    }
+
+    [Command(
+        "transfer",
+        "Moves a grid's blocks built by one player to another, as giving the grid away does."
+    )]
+    [Permission(MyPromoteLevel.Admin)]
+    public string Transfer(long gridId, long from, long to)
+    {
+        if (!(MyEntities.GetEntityById(gridId) is MyCubeGrid grid))
+            return "Probe transfer: no grid";
+
+        int count = grid.FindBlocksBuiltByID(from).Count;
+        grid.TransferBlocksBuiltByID(from, to);
+        return $"Probe transfer: {count}";
     }
 
     [Command("enabled", "Whether a functional block is switched on, on the server.")]
