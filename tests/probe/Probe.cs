@@ -28,7 +28,7 @@ public class Probe : IPlugin
     public void Init(object gameInstance) =>
         ServerCommands.Register(Assembly.GetExecutingAssembly(), typeof(ProbeCommands));
 
-    public void Update() { }
+    public void Update() => Bench.Update();
 
     public void Dispose() { }
 }

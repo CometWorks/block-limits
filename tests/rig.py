@@ -123,11 +123,23 @@ def _alive(pid_file: Path, marker: str) -> int | None:
 
 
 def start_process(
-    command, need_gib: float, cwd: Path, log: Path, pid_file: Path, env=None
+    command,
+    need_gib: float,
+    cwd: Path,
+    log: Path,
+    pid_file: Path,
+    env=None,
+    bench: bool = False,
 ):
+    """bench runs it under run-bench.sh: alone, no other SE1 process"""
+    runner = (
+        [str(PARALLEL / "run-bench.sh"), "se1"]
+        if bench
+        else [str(PARALLEL / "run-test.sh")]
+    )
     with open(log, "w") as out:
         process = subprocess.Popen(
-            [str(PARALLEL / "run-test.sh"), str(need_gib), "--", *map(str, command)],
+            [*runner, str(need_gib), "--", *map(str, command)],
             cwd=cwd,
             env={**os.environ, **(env or {})},
             stdout=out,
@@ -324,9 +336,15 @@ class Server:
     def pid(self) -> int | None:
         return _alive(self.pid_file, str(self.config))
 
-    def start(self, timeout: float = 2400.0) -> None:
+    def start(
+        self,
+        timeout: float = 2400.0,
+        env: dict | None = None,
+        bench: bool = False,
+        need_gib: float = SERVER_GIB,
+    ) -> None:
         """Starts the server and waits for its world. The RAM guard may hold
-        the start for a while."""
+        the start for a while, the bench lock (bench=True) too."""
         if self.pid():
             raise RuntimeError(f"The test server is already running, pid {self.pid()}")
         for old in self.data.glob("SpaceEngineersDedicated*.log"):
@@ -346,11 +364,12 @@ class Server:
                 "-path",
                 self.data,
             ],
-            SERVER_GIB,
+            need_gib,
             MAGNETAR,
             self.log,
             self.pid_file,
-            {"SE_DIRECT_TRANSPORT": "1"},
+            {"SE_DIRECT_TRANSPORT": "1", **(env or {})},
+            bench,
         )
         deadline = time.monotonic() + timeout
         while "Game ready" not in self.log.read_text(errors="replace"):
