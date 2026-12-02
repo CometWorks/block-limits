@@ -9,7 +9,10 @@ max over 1200 ticks, the max is the periodic recount), a block built, the
 cross-plugin CanAdd of 10 blocks, a grid spawn check and a paste check of a
 512 block grid. Times are milliseconds.
 
-    uv run python tests/bench.py [--sizes 20000,100000,250000] [--out FILE]
+    uv run python tests/bench.py [--sizes 20000,100000,250000] [--out FILE] [--check]
+
+--check makes it a regression test: it fails when a cost grows more than three
+times from the smallest world to the largest and ends above 1 ms.
 
 BL_TASK names the test slot (default blbench), see rig.py.
 """
@@ -80,11 +83,31 @@ def table(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+# What --check compares between the smallest and the largest world
+CHECKED = ["update_max_ms", "build_mean_ms", "canadd_ms", "canaddgrid_ms", "paste_ms"]
+
+
+def growth(rows: list[dict], factor: float, floor_ms: float) -> list[str]:
+    """The costs that grew more than factor times from the smallest world to
+    the largest and ended above floor_ms"""
+    first, last = rows[0], rows[-1]
+    return [
+        f"{key}: {first[key]} -> {last[key]} ms"
+        for key in CHECKED
+        if last[key] > floor_ms and last[key] > factor * max(first[key], 0.001)
+    ]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sizes", default="20000,100000,250000")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--timeout", type=float, default=1800.0)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="fail when a cost grows more than 3 times with the world and ends above 1 ms",
+    )
     args = parser.parse_args()
 
     server = rig.Server()
@@ -129,7 +152,15 @@ def main() -> int:
         args.out.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
     for error in errors:
         print("ERROR:", error, file=sys.stderr)
-    return 1 if errors or not rows else 0
+    if errors or not rows:
+        return 1
+    if args.check:
+        grown = growth(rows, 3.0, 1.0)
+        for line in grown:
+            print("GREW:", line)
+        print("FAIL" if grown else "PASS")
+        return 1 if grown else 0
+    return 0
 
 
 if __name__ == "__main__":

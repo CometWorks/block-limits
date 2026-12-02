@@ -145,5 +145,21 @@ BL_ATTACH=1 BL_KEEP=1 uv run pytest tests/test_rules.py
 uv run python tests/session.py stop
 ```
 
+### Benchmark
+
+`tests/bench.py` measures how the plugin's costs change as the world grows. It starts
+one server and no clients, under the workspace's `run-bench.sh`, so nothing else of
+Space Engineers 1 runs on the machine meanwhile. The probe adds static grids of 512
+blocks until the world reaches each size, then times the plugin's update per tick, a
+block built, `CanAdd`, the grid count check and a paste check. `--check` fails when one
+of them grows more than three times from the smallest world to the largest and ends
+above 1 ms.
+
+```bash
+uv run python tests/bench.py --sizes 20000,100000,250000 --check
+```
+
+It takes about 5 minutes.
+
 Functionality is inspired by and reimplements the original Torch plugin
 BlockLimiter by N1Ran: https://github.com/N1Ran/BlockLimiter

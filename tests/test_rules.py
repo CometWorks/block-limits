@@ -1,6 +1,6 @@
 """Limit rules: player, faction and grid scopes, how block names match, grid
 types, exceptions, a zero limit, the denial message, and counts following
-removals and ownership changes.
+removals, ownership changes and builder transfers.
 
 Players build with the cube builder's build request (Remote's build-block),
 so the server's BlockBuilt event decides, as for a player in the game. The
@@ -356,6 +356,22 @@ def test_ownership_change_keeps_the_builders_count(game):
     assert "Panels: player 1/1" in a.report()
     assert "Panels: player 0/1" in a.report(world.PLAYER_B)
     assert not place(a, pads.OWNERSHIP, 1, "LargeLCDPanel")
+
+
+def test_transferred_blocks_count_for_the_new_builder(game):
+    """A grid given to another player moves its blocks to the new builder's
+    counts at once. The grid raises no event for it."""
+    game.configure([Rule("Control panels", ["ControlPanel"], 1, players=True)])
+    a = game.a
+    assert place(a, pads.OWNERSHIP, 2, "ControlPanel")
+    assert "Control panels: player 1/1" in a.report()
+    reply = a.probe(
+        "transfer", pads.OWNERSHIP.entity_id, world.PLAYER_A, world.PLAYER_B
+    )
+    assert reply.startswith("Probe transfer: ")
+    assert "Control panels: player 0/1" in a.report()
+    assert "Control panels: player 1/1" in a.report(world.PLAYER_B)
+    assert place(a, pads.OWNERSHIP, 3, "ControlPanel")
 
 
 # --- denial message ------------------------------------------------------------

@@ -79,7 +79,8 @@ internal static class Bench
         PatchPluginUpdate();
         yield return 300;
 
-        string sizes = Environment.GetEnvironmentVariable("BL_BENCH_SIZES") ?? "20000,100000,250000";
+        string sizes =
+            Environment.GetEnvironmentVariable("BL_BENCH_SIZES") ?? "20000,100000,250000";
         foreach (int size in sizes.Split(',').Select(int.Parse))
         {
             Stopwatch spawnWatch = new Stopwatch();
@@ -159,9 +160,12 @@ internal static class Bench
     // --- Block Limits, by reflection like the probe -------------------------
 
     private static Assembly BlockLimits =>
-        AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetType("BlockLimits.PluginApi.Limits") != null);
+        AppDomain
+            .CurrentDomain.GetAssemblies()
+            .First(a => a.GetType("BlockLimits.PluginApi.Limits") != null);
 
-    private static object Plugin => BlockLimits.GetType("ServerPlugin.Plugin").GetProperty("Instance").GetValue(null);
+    private static object Plugin =>
+        BlockLimits.GetType("ServerPlugin.Plugin").GetProperty("Instance").GetValue(null);
 
     private static object Service => Plugin.GetType().GetProperty("Limits").GetValue(Plugin);
 
@@ -199,7 +203,12 @@ internal static class Bench
     private static void CanPaste()
     {
         MyObjectBuilder_CubeGrid grid = GridBuilder(0, Vector3D.Zero);
-        object[] args = { new List<MyObjectBuilder_CubeGrid> { grid }, null, null };
+        object[] args =
+        {
+            new List<MyObjectBuilder_CubeGrid> { grid },
+            null,
+            null,
+        };
         Service.GetType().GetMethod("CanPaste").Invoke(Service, args);
     }
 
@@ -221,7 +230,8 @@ internal static class Bench
     /// <summary>A slope next to the grid, the way the game builds one: added, then announced</summary>
     private static MySlimBlock Build(MyCubeGrid grid, Vector3I cell)
     {
-        var block = (MySlimBlock)AddBlock.Invoke(grid, new object[] { Block("LargeBlockArmorSlope", cell), false });
+        var block = (MySlimBlock)
+            AddBlock.Invoke(grid, new object[] { Block("LargeBlockArmorSlope", cell), false });
         if (block != null)
             NotifyBlockBuilt.Invoke(null, new object[] { grid, block });
         return block;
@@ -230,8 +240,14 @@ internal static class Bench
     private static MyCubeGrid SpawnGrid(int index)
     {
         const int row = 10;
-        Vector3D position = new Vector3D(index % row, index / row % row, index / row / row) * Spacing + new Vector3D(2000, 0, 0);
-        return (MyCubeGrid)MyEntities.CreateFromObjectBuilderAndAdd(GridBuilder(MyEntityIdentifier.AllocateId(), position), false);
+        Vector3D position =
+            new Vector3D(index % row, index / row % row, index / row / row) * Spacing
+            + new Vector3D(2000, 0, 0);
+        return (MyCubeGrid)
+            MyEntities.CreateFromObjectBuilderAndAdd(
+                GridBuilder(MyEntityIdentifier.AllocateId(), position),
+                false
+            );
     }
 
     /// <summary>A bench grid; with entity id 0 a blueprint, as pasted</summary>
@@ -243,7 +259,11 @@ internal static class Bench
             Vector3I cell = new Vector3I(i % Side, i / Side % Side, i / Side / Side);
             if (i == 0)
             {
-                MyObjectBuilder_CubeBlock cargo = Block("LargeBlockSmallContainer", cell, typeof(MyObjectBuilder_CargoContainer));
+                MyObjectBuilder_CubeBlock cargo = Block(
+                    "LargeBlockSmallContainer",
+                    cell,
+                    typeof(MyObjectBuilder_CargoContainer)
+                );
                 cargo.EntityId = entityId == 0 ? 0 : MyEntityIdentifier.AllocateId();
                 cargo.Owner = Builder;
                 cargo.ShareMode = MyOwnershipShareModeEnum.None;
@@ -251,15 +271,22 @@ internal static class Bench
             }
             else
             {
-                blocks.Add(Block(i % 10 == 0 ? "LargeBlockArmorSlope" : "LargeBlockArmorBlock", cell));
+                blocks.Add(
+                    Block(i % 10 == 0 ? "LargeBlockArmorSlope" : "LargeBlockArmorBlock", cell)
+                );
             }
         }
 
         return new MyObjectBuilder_CubeGrid
         {
             EntityId = entityId,
-            PersistentFlags = MyPersistentEntityFlags2.InScene | MyPersistentEntityFlags2.CastShadows,
-            PositionAndOrientation = new MyPositionAndOrientation(position, Vector3.Forward, Vector3.Up),
+            PersistentFlags =
+                MyPersistentEntityFlags2.InScene | MyPersistentEntityFlags2.CastShadows,
+            PositionAndOrientation = new MyPositionAndOrientation(
+                position,
+                Vector3.Forward,
+                Vector3.Up
+            ),
             GridSizeEnum = MyCubeSize.Large,
             IsStatic = true,
             IsUnsupportedStation = true,
@@ -270,21 +297,28 @@ internal static class Bench
 
     private static MyObjectBuilder_CubeBlock Block(string subtype, Vector3I cell, Type type = null)
     {
-        var block = (MyObjectBuilder_CubeBlock)MyObjectBuilderSerializer.CreateNewObject(
-            new MyDefinitionId(type ?? typeof(MyObjectBuilder_CubeBlock), subtype)
-        );
+        var block = (MyObjectBuilder_CubeBlock)
+            MyObjectBuilderSerializer.CreateNewObject(
+                new MyDefinitionId(type ?? typeof(MyObjectBuilder_CubeBlock), subtype)
+            );
         block.Min = cell;
-        block.BlockOrientation = new SerializableBlockOrientation(Base6Directions.Direction.Forward, Base6Directions.Direction.Up);
+        block.BlockOrientation = new SerializableBlockOrientation(
+            Base6Directions.Direction.Forward,
+            Base6Directions.Direction.Up
+        );
         block.BuiltBy = Builder;
         return block;
     }
 
     // --- Output -------------------------------------------------------------
 
-    private static string Ms(double value) => value.ToString("0.0000", CultureInfo.InvariantCulture);
+    private static string Ms(double value) =>
+        value.ToString("0.0000", CultureInfo.InvariantCulture);
 
     private static string Json(string text) =>
-        "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "") + "\"";
+        "\""
+        + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "")
+        + "\"";
 
     private static void Write(string line) => File.AppendAllText(Out, line + Environment.NewLine);
 }
