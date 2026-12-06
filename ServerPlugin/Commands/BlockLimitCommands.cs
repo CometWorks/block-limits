@@ -63,7 +63,7 @@ public sealed class BlockLimitCommands : CommandModule
             .Where(definition => definition is MyCubeBlockDefinition);
 
         if (!string.IsNullOrWhiteSpace(blockType))
-            definitions = definitions.Where(definition => definition.Id.TypeId.ToString().Substring(16).Contains(blockType, StringComparison.OrdinalIgnoreCase));
+            definitions = definitions.Where(definition => BlockLimitService.TypeName((MyCubeBlockDefinition)definition).Contains(blockType, StringComparison.OrdinalIgnoreCase));
 
         StringBuilder sb = new StringBuilder();
         foreach (IGrouping<MyModContext, string> group in definitions
