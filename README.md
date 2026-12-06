@@ -14,6 +14,20 @@ This port provides:
 
 Nexus synchronization from the Torch plugin is intentionally not included.
 
+## Configuring rules in Quasar
+
+In Quasar's plugin configuration editor, each rule's `BlockList` has a search box. Type part of
+a block's name, type id, subtype id, pair name or mod name, and the running server lists the
+matching blocks of the world it loaded, vanilla and modded. Click one to add it to the list:
+
+- a **block type** (`Reactor`) matches every block of that type, modded ones included;
+- a **pair name** (`LargeReactor`) matches the small and large grid variants of one block;
+- a **subtype** (`LargeBlockLargeGenerator`) matches that one block.
+
+`SearchType` still decides which of the three a rule compares against (`Auto` tries them
+all). You can type values by hand as before. The search needs a Magnetar whose PluginSdk
+has config lookups (`[Lookup]`), and it answers once the world has loaded.
+
 ## What is checked
 
 - **Building a block** with the cube builder or by welding a projection. A block over a
@@ -99,6 +113,7 @@ What it covers:
 - The `!blocklimit` commands, their permissions and bad input (`test_commands.py`)
 - `BlockLimits.PluginApi.Limits.CanAdd` (`test_api.py`)
 - Importing the vanilla block type limits (`test_vanilla.py`)
+- The config editor's block search (`test_lookup.py`)
 - The config and the counts across a server restart, and a broken config file
   (`test_restart.py`)
 

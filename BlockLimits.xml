@@ -26,7 +26,8 @@
         vanilla block type limits, and has !blocklimit chat commands for inspecting
         and managing limits in-game.
 
-        Built on the Magnetar PluginSdk with its config UI rendered by Quasar, it also
+        Built on the Magnetar PluginSdk with its config UI rendered by Quasar, where a
+        rule's blocks can be searched among the server's blocks, modded ones too. It also
         exposes a cross-plugin API (BlockLimits.PluginApi.Limits.CanAdd) that other
         plugins can call to gate block placement against the configured limits.
 

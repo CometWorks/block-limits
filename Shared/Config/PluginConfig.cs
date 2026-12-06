@@ -47,7 +47,8 @@ public struct LimitRule
     [StructCaption]
     public string Name { get; set; }
 
-    [StructMember("Block type id, subtype id, or block pair name. Empty matches nothing.")]
+    [StructMember("Block type ids, subtype ids or block pair names. Search to find the server's blocks, modded ones included. Empty matches nothing.")]
+    [Lookup("blocks")]
     public List<string> BlockList { get; set; }
 
     [StructMember("How block names are matched.")]

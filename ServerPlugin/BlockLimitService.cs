@@ -1000,6 +1000,10 @@ public sealed class BlockLimitService
             ? string.Join(",", rule.BlockList ?? new List<string>())
             : rule.Name;
 
+    /// <summary>The block's type id without the "MyObjectBuilder_" prefix, as rules name it</summary>
+    public static string TypeName(MyCubeBlockDefinition definition) =>
+        definition.Id.TypeId.ToString().Substring(16);
+
     public static string BlockName(MyCubeBlockDefinition definition) =>
         string.IsNullOrWhiteSpace(definition.BlockPairName)
             ? definition.Id.SubtypeName
@@ -1050,7 +1054,7 @@ public sealed class BlockLimitService
         if (rule.BlockList == null || rule.BlockList.Count == 0)
             return false;
 
-        string typeId = definition.Id.TypeId.ToString().Substring(16);
+        string typeId = TypeName(definition);
         string subtype = definition.Id.SubtypeName;
         string pair = definition.BlockPairName;
 

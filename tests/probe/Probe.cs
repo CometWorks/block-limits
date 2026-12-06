@@ -72,6 +72,15 @@ public sealed class ProbeCommands : CommandModule
         return "Probe: config reloaded";
     }
 
+    [Command("lookup", "The config editor's block search, the way the Quasar agent runs it.")]
+    [Permission(MyPromoteLevel.Admin)]
+    public string Lookup(string query)
+    {
+        Type config = Plugin.GetType().GetProperty("PluginConfig").PropertyType;
+        IReadOnlyList<LookupItem> items = ConfigLookups.Query(config, "blocks", query, ConfigLookups.MaxLimit);
+        return "Probe lookup: " + string.Join(" ", items.Select(item => item.Value));
+    }
+
     [Command("report", "BuildLimitReport of any identity.")]
     [Permission(MyPromoteLevel.Admin)]
     public string Report(long identityId) =>

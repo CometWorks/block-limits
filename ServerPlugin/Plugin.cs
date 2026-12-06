@@ -66,6 +66,7 @@ public class Plugin : IPlugin, ICommonPlugin
         Limits = new BlockLimitService();
         ServerCommands.Register(Assembly.GetExecutingAssembly(), typeof(BlockLimitCommands));
         MyCubeGrids.BlockBuilt += OnBlockBuilt;
+        BlockDefinitionLookup.Register();
 
         if (!PatchHelpers.HarmonyPatchAll(Log, new Harmony(Name)))
         {
@@ -83,6 +84,7 @@ public class Plugin : IPlugin, ICommonPlugin
             // TODO: Save state and close resources here, called when the game exists (not guaranteed!)
             // IMPORTANT: Do NOT call harmony.UnpatchAll() here! It may break other plugins.
             MyCubeGrids.BlockBuilt -= OnBlockBuilt;
+            BlockDefinitionLookup.Unregister();
             Limits?.Dispose();
         }
         catch (Exception ex)
@@ -119,6 +121,16 @@ public class Plugin : IPlugin, ICommonPlugin
     private void CustomUpdate()
     {
         PatchHelpers.PatchUpdates();
+
+        // The config editor's block search; a failure there must not stop the limits
+        try
+        {
+            BlockDefinitionLookup.Update();
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "Failed to list the block definitions for the config editor's search");
+        }
 
         // Grids added and blocks changed get counted here as well, so a check
         // after a world load or a big paste doesn't wait for all of it
