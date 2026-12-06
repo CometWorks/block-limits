@@ -52,6 +52,11 @@ public class PersistentConfig<T> : IDisposable where T : PluginSdk.Config.Plugin
 
     public static PersistentConfig<T> Load(IPluginLogger log, string path)
     {
+        // A managed deployment supplies its config even when there is no local XML file.
+        // Let validation failures reach the loader so a bad deployment cannot start on defaults.
+        if (ManagedPluginConfiguration.Required)
+            return new PersistentConfig<T>(path, ConfigStorage.LoadXml<T>(path));
+
         try
         {
             if (File.Exists(path))
